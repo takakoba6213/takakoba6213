@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PODCAST 問診支援ツール</title>
+<style>
+  :root {
+    --primary: #2c5aa0;
+    --primary-light: #e8f0fb;
+    --border: #d0d7de;
+    --bg: #f6f8fa;
+    --text: #1f2328;
+    --muted: #656d76;
+    --accent: #0969da;
+    --warn: #d1242f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  header {
+    background: var(--primary);
+    color: #fff;
+    padding: 16px 24px;
+    box-shadow: 0 2px 4px rgba(0,0,0,.08);
+  }
+  header h1 { margin: 0; font-size: 1.3rem; }
+  header .sub { font-size: .85rem; opacity: .9; margin-top: 2px; }
+  main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+  .top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 16px;
+    background: #fff;
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .top-bar label { font-size: .9rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .top-bar input[type="text"], .top-bar input[type="number"] {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: .95rem;
+  }
+  .pain-toggle { margin-left: auto; }
+  .card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .card-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--primary-light);
+    border-bottom: 1px solid var(--border);
+  }
+  .letter {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--primary);
+    width: 32px;
+    text-align: center;
+  }
+  .card-title { font-weight: 600; font-size: 1.02rem; }
+  .card-jp { color: var(--muted); font-size: .85rem; margin-left: 4px; }
+  .card-body { padding: 14px 16px; }
+  .prompts {
+    background: #fafbfc;
+    border-left: 3px solid var(--accent);
+    padding: 8px 12px;
+    margin-bottom: 10px;
+    font-size: .88rem;
+    color: var(--muted);
+  }
+  .prompts ul { margin: 4px 0 0 18px; padding: 0; }
+  .prompts li { margin: 2px 0; }
+  textarea {
+    width: 100%;
+    min-height: 60px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-family: inherit;
+    font-size: .95rem;
+    resize: vertical;
+  }
+  textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(9,105,218,.2); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 3px 10px;
+    font-size: .82rem;
+    cursor: pointer;
+    color: var(--muted);
+    user-select: none;
+  }
+  .chip:hover { background: var(--primary-light); border-color: var(--accent); color: var(--accent); }
+  .severity-row { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+  .severity-row input[type="range"] { flex: 1; }
+  #severityValue { font-weight: 600; min-width: 36px; text-align: center; color: var(--primary); }
+  .qrs { display: none; }
+  .qrs.active { display: block; }
+  .summary-card {
+    background: #fffbea;
+    border: 1px solid #f0c800;
+    margin-top: 20px;
+  }
+  .summary-card .card-head { background: #fff5cc; border-bottom-color: #f0c800; }
+  .summary-text {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+    font-size: .98rem;
+    min-height: 80px;
+    white-space: pre-wrap;
+  }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  button {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 16px;
+    font-size: .92rem;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  button:hover { background: #0860c9; }
+  button.secondary { background: #fff; color: var(--accent); border: 1px solid var(--accent); }
+  button.secondary:hover { background: var(--primary-light); }
+  button.danger { background: #fff; color: var(--warn); border: 1px solid var(--warn); }
+  button.danger:hover { background: #ffeaea; }
+  footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 24px 16px; }
+  footer a { color: var(--accent); }
+  @media print {
+    header, .top-bar .pain-toggle, .buttons, footer { display: none; }
+    .card, .summary-card { break-inside: avoid; box-shadow: none; }
+    body { background: #fff; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>PODCAST 問診支援ツール</h1>
+  <div class="sub">時間経過を軸とした外来問診テンプレート（Kobayashi &amp; Ono, Diagnosis 2023）</div>
+</header>
+<main>
+  <div class="top-bar">
+    <label>患者ID <input type="text" id="patientId" placeholder="任意"></label>
+    <label>年齢 <input type="number" id="age" min="0" max="120" style="width:60px"></label>
+    <label>性別
+      <select id="sex">
+        <option value="">-</option><option>男性</option><option>女性</option><option>その他</option>
+      </select>
+    </label>
+    <label>主訴 <input type="text" id="chief" placeholder="例: めまい" style="width:160px"></label>
+    <label class="pain-toggle">
+      <input type="checkbox" id="painMode"> 疼痛症状（QRS追加）
+    </label>
+  </div>
+
+  <!-- P -->
+  <section class="card">
+    <div class="card-head"><div class="letter">P</div><div><span class="card-title">Progression</span><span class="card-jp">進行（改善/悪化）</span></div></div>
+    <div class="card-body">
+      <div class="prompts">症状は良くなっていますか、悪くなっていますか？増悪と寛解を繰り返しますか？<ul><li>急速に悪化する場合は迅速な評価が必要</li></ul></div>
+      <textarea id="P" placeholder="例: 数日かけて徐々に悪化"></textarea>
+      <div class="chips" data-target="P">
+        <span class="chip">改善傾向</span><span class="chip">悪化傾向</span><span class="chip">不変</span><span class="chip">増悪寛解を繰り返す</span><span class="chip">急速に悪化</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- O -->
+  <section class="card">
+    <div class="card-head"><div class="letter">O</div><div><span class="card-title">Onset</span><span class="card-jp">発症（初発/再発、突然/緩徐）</span></div></div>
+    <div class="card-body">
+      <div class="prompts">いつから始まりましたか？初めての症状ですか？突然始まりましたか、徐々にですか？</div>
+      <textarea id="O" placeholder="例: 今朝起床時に突然発症、過去に同様のエピソード数回"></textarea>
+      <div class="chips" data-target="O">
+        <span class="chip">突然発症</span><span class="chip">緩徐発症</span><span class="chip">初発</span><span class="chip">再発</span><span class="chip">数時間前から</span><span class="chip">数日前から</span><span class="chip">数週間前から</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- D -->
+  <section class="card">
+    <div class="card-head"><div class="letter">D</div><div><span class="card-title">Duration</span><span class="card-jp">持続時間</span></div></div>
+    <div class="card-body">
+      <div class="prompts">発症から現在まで持続していますか？1エピソードあたり何分（時間/日）続きますか？</div>
+      <textarea id="D" placeholder="例: 1回あたり数秒"></textarea>
+      <div class="chips" data-target="D">
+        <span class="chip">数秒</span><span class="chip">数分</span><span class="chip">数時間</span><span class="chip">数日</span><span class="chip">持続性</span><span class="chip">発作性</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- C -->
+  <section class="card">
+    <div class="card-head"><div class="letter">C</div><div><span class="card-title">Consistency / Frequency</span><span class="card-jp">持続性 / 頻度</span></div></div>
+    <div class="card-body">
+      <div class="prompts">持続的ですか、間欠的ですか？1日/週/月に何回くらい？</div>
+      <textarea id="C" placeholder="例: 体位変換時に1日数回"></textarea>
+      <div class="chips" data-target="C">
+        <span class="chip">持続的</span><span class="chip">間欠的</span><span class="chip">1日数回</span><span class="chip">週数回</span><span class="chip">月数回</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- A -->
+  <section class="card">
+    <div class="card-head"><div class="letter">A</div><div><span class="card-title">Aggravating / Alleviating &amp; Associated</span><span class="card-jp">増悪・寛解因子、随伴症状</span></div></div>
+    <div class="card-body">
+      <div class="prompts">何で悪化しますか？何で軽減しますか？随伴症状（発熱、嘔気、神経症状など）はありますか？</div>
+      <textarea id="A_factor" placeholder="増悪因子 / 寛解因子（例: 体動で増悪、安静で軽減）"></textarea>
+      <textarea id="A_assoc" placeholder="随伴症状（例: 嘔気あり、頭痛・神経学的異常なし）" style="margin-top:8px"></textarea>
+      <div class="chips" data-target="A_assoc">
+        <span class="chip">発熱</span><span class="chip">嘔気</span><span class="chip">嘔吐</span><span class="chip">頭痛</span><span class="chip">めまい</span><span class="chip">胸痛</span><span class="chip">息切れ</span><span class="chip">随伴症状なし</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- S -->
+  <section class="card">
+    <div class="card-head"><div class="letter">S</div><div><span class="card-title">Setting / Severity</span><span class="card-jp">状況 / 重症度</span></div></div>
+    <div class="card-body">
+      <div class="prompts">どんな状況で発症？感染者との接触、新規薬剤、アレルギー暴露は？日常生活への支障の程度は？</div>
+      <textarea id="S_setting" placeholder="状況（例: 寝返り時に発症）"></textarea>
+      <div class="severity-row">
+        <label>重症度 (NRS):</label>
+        <input type="range" id="severity" min="0" max="10" value="0">
+        <span id="severityValue">0</span>/10
+      </div>
+      <textarea id="S_impact" placeholder="生活への影響（例: 移動・食事は可能 / 入院が必要なレベル）" style="margin-top:8px"></textarea>
+    </div>
+  </section>
+
+  <!-- T -->
+  <section class="card">
+    <div class="card-head"><div class="letter">T</div><div><span class="card-title">Timing / Trigger</span><span class="card-jp">時間帯 / 誘因</span></div></div>
+    <div class="card-body">
+      <div class="prompts">時間帯（早朝のこわばり、夜間の発熱など）は？誘因（体位、食事、運動、アレルゲン）は？</div>
+      <textarea id="T" placeholder="例: 起床時の寝返りで誘発"></textarea>
+      <div class="chips" data-target="T">
+        <span class="chip">早朝</span><span class="chip">夜間</span><span class="chip">食後</span><span class="chip">運動時</span><span class="chip">体位変換時</span><span class="chip">特定の誘因なし</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- QRS (optional) -->
+  <section class="card qrs" id="qrsCard">
+    <div class="card-head"><div class="letter">QRS</div><div><span class="card-title">Quality / Radiation / Site</span><span class="card-jp">性状 / 放散 / 部位（疼痛時）</span></div></div>
+    <div class="card-body">
+      <textarea id="Q" placeholder="Quality 性状（例: 拍動性、締めつけ感、鋭い）"></textarea>
+      <div class="chips" data-target="Q">
+        <span class="chip">拍動性</span><span class="chip">締めつけ感</span><span class="chip">鋭い</span><span class="chip">鈍い</span><span class="chip">焼けるような</span><span class="chip">差し込むような</span>
+      </div>
+      <textarea id="R" placeholder="Radiation 放散（例: 左肩へ放散）" style="margin-top:8px"></textarea>
+      <textarea id="Site" placeholder="Site 部位（例: 心窩部）" style="margin-top:8px"></textarea>
+    </div>
+  </section>
+
+  <!-- Summary -->
+  <section class="card summary-card">
+    <div class="card-head"><div class="letter">∑</div><div><span class="card-title">Semantic Qualifier サマリー</span><span class="card-jp">問題表現の1文化</span></div></div>
+    <div class="card-body">
+      <div class="summary-text" id="summary">入力すると自動で要約が表示されます。</div>
+      <div class="buttons">
+        <button onclick="copySummary()">サマリーをコピー</button>
+        <button class="secondary" onclick="copyFull()">全項目をコピー（カルテ貼付用）</button>
+        <button class="secondary" onclick="window.print()">印刷</button>
+        <button class="secondary" onclick="saveLocal()">一時保存</button>
+        <button class="secondary" onclick="loadLocal()">復元</button>
+        <button class="danger" onclick="clearAll()">クリア</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Based on: Kobayashi T, Ono Y. <i>Medical history-taking by highlighting the time course: PODCAST approach.</i> Diagnosis 2023.
+  <a href="https://doi.org/10.1515/dx-2023-0101" target="_blank" rel="noopener">doi:10.1515/dx-2023-0101</a>
+</footer>
+
+<script>
+const FIELDS = ['P','O','D','C','A_factor','A_assoc','S_setting','S_impact','T','Q','R','Site'];
+const META = ['patientId','age','sex','chief','severity','painMode'];
+
+function $(id){ return document.getElementById(id); }
+
+function updateSummary(){
+  const age = $('age').value.trim();
+  const sex = $('sex').value.trim();
+  const chief = $('chief').value.trim() || '主訴';
+  const parts = [];
+  const head = [];
+  if (age) head.push(age + '歳');
+  if (sex) head.push(sex);
+  let s = (head.length ? head.join('') + 'の患者' : '患者') + 'が' + chief + 'を主訴に来院。';
+
+  const P = $('P').value.trim();
+  const O = $('O').value.trim();
+  const D = $('D').value.trim();
+  const C = $('C').value.trim();
+  const Af = $('A_factor').value.trim();
+  const Aa = $('A_assoc').value.trim();
+  const Sset = $('S_setting').value.trim();
+  const Simp = $('S_impact').value.trim();
+  const sev = $('severity').value;
+  const T = $('T').value.trim();
+  const Q = $('Q').value.trim();
+  const R = $('R').value.trim();
+  const Site = $('Site').value.trim();
+
+  if (O) parts.push('発症: ' + O);
+  if (D) parts.push('持続: ' + D);
+  if (C) parts.push('頻度/持続性: ' + C);
+  if (P) parts.push('経過: ' + P);
+  if (T) parts.push('誘因/時間帯: ' + T);
+  if (Sset) parts.push('状況: ' + Sset);
+  if (Af) parts.push('増悪/寛解因子: ' + Af);
+  if (Aa) parts.push('随伴症状: ' + Aa);
+  if (sev && sev !== '0') parts.push('重症度 NRS ' + sev + '/10');
+  if (Simp) parts.push('生活影響: ' + Simp);
+  if ($('painMode').checked){
+    if (Site) parts.push('部位: ' + Site);
+    if (Q) parts.push('性状: ' + Q);
+    if (R) parts.push('放散: ' + R);
+  }
+
+  if (parts.length) s += parts.join('、') + '。';
+  $('summary').textContent = parts.length ? s : '入力すると自動で要約が表示されます。';
+}
+
+function buildFullText(){
+  const lines = [];
+  lines.push('【PODCAST 問診記録】');
+  const meta = [];
+  if ($('patientId').value) meta.push('ID:' + $('patientId').value);
+  if ($('age').value) meta.push($('age').value + '歳');
+  if ($('sex').value) meta.push($('sex').value);
+  if ($('chief').value) meta.push('主訴:' + $('chief').value);
+  if (meta.length) lines.push(meta.join(' / '));
+  lines.push('');
+  const rows = [
+    ['P (Progression)', $('P').value],
+    ['O (Onset)', $('O').value],
+    ['D (Duration)', $('D').value],
+    ['C (Consistency/Frequency)', $('C').value],
+    ['A (Aggravating/Alleviating)', $('A_factor').value],
+    ['A (Associated symptoms)', $('A_assoc').value],
+    ['S (Setting)', $('S_setting').value],
+    ['S (Severity NRS)', $('severity').value + '/10'],
+    ['S (Impact on ADL)', $('S_impact').value],
+    ['T (Timing/Trigger)', $('T').value],
+  ];
+  if ($('painMode').checked){
+    rows.push(['Q (Quality)', $('Q').value]);
+    rows.push(['R (Radiation)', $('R').value]);
+    rows.push(['Site', $('Site').value]);
+  }
+  rows.forEach(([k,v]) => { if (v && v.trim() && v !== '0/10') lines.push(k + ': ' + v); });
+  lines.push('');
+  lines.push('--- Semantic qualifier ---');
+  lines.push($('summary').textContent);
+  return lines.join('\n');
+}
+
+function copySummary(){
+  navigator.clipboard.writeText($('summary').textContent).then(()=>flash('サマリーをコピーしました'));
+}
+function copyFull(){
+  navigator.clipboard.writeText(buildFullText()).then(()=>flash('全項目をコピーしました'));
+}
+function flash(msg){
+  const d = document.createElement('div');
+  d.textContent = msg;
+  d.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1f2328;color:#fff;padding:8px 16px;border-radius:20px;font-size:.9rem;z-index:1000;';
+  document.body.appendChild(d);
+  setTimeout(()=>d.remove(), 1800);
+}
+function saveLocal(){
+  const data = {};
+  FIELDS.concat(META).forEach(id => {
+    const el = $(id);
+    if (!el) return;
+    data[id] = el.type === 'checkbox' ? el.checked : el.value;
+  });
+  localStorage.setItem('podcast_draft', JSON.stringify(data));
+  flash('一時保存しました（このブラウザ内のみ）');
+}
+function loadLocal(){
+  const raw = localStorage.getItem('podcast_draft');
+  if (!raw){ flash('保存データがありません'); return; }
+  const data = JSON.parse(raw);
+  Object.entries(data).forEach(([k,v]) => {
+    const el = $(k); if (!el) return;
+    if (el.type === 'checkbox') el.checked = v; else el.value = v;
+  });
+  $('qrsCard').classList.toggle('active', $('painMode').checked);
+  $('severityValue').textContent = $('severity').value;
+  updateSummary();
+  flash('復元しました');
+}
+function clearAll(){
+  if (!confirm('入力内容をすべてクリアしますか？')) return;
+  FIELDS.forEach(id => { const el = $(id); if (el) el.value = ''; });
+  ['patientId','age','chief'].forEach(id => $(id).value = '');
+  $('sex').value = '';
+  $('severity').value = 0;
+  $('severityValue').textContent = '0';
+  $('painMode').checked = false;
+  $('qrsCard').classList.remove('active');
+  updateSummary();
+}
+
+document.addEventListener('input', updateSummary);
+document.addEventListener('change', updateSummary);
+$('painMode').addEventListener('change', e => {
+  $('qrsCard').classList.toggle('active', e.target.checked);
+});
+$('severity').addEventListener('input', e => {
+  $('severityValue').textContent = e.target.value;
+});
+document.querySelectorAll('.chips').forEach(group => {
+  const targetId = group.dataset.target;
+  group.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const ta = $(targetId);
+      const v = ta.value.trim();
+      ta.value = v ? v + '、' + chip.textContent : chip.textContent;
+      updateSummary();
+      ta.focus();
+    });
+  });
+});
+updateSummary();
+</script>
+</body>
+</html>
